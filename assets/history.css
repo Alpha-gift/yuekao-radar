@@ -1,0 +1,167 @@
+/* 历年岗位页（history.html）专用样式
+ *
+ * 为什么单独一个 css 而不是写在本页 <style> 里：
+ * 正式站的 CSP 是 script-src 'self' / style-src 'self'，不允许内联样式和脚本。
+ * 拆成外部文件既能通过 CSP，也能被浏览器缓存。
+ */
+
+/* ---------- 页首说明 ---------- */
+.hx-bar {
+  max-width: 1280px; margin: 0 auto; padding: 14px 24px 0;
+  font-size: 12px; color: var(--ink-3); line-height: 1.8;
+}
+.hx-bar b { color: var(--ink-2); }
+
+/* ---------- 条件查询 ---------- */
+.hx-q {
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 16px 18px; margin: 14px 0 0;
+}
+.hx-q-title { margin: 0 0 4px; font-size: 15px; }
+.hx-q-hint { margin: 0 0 12px; font-size: 12px; color: var(--ink-3); line-height: 1.7; }
+.hx-q-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.hx-input {
+  flex: 1 1 260px; min-width: 0; padding: 10px 13px; font-size: 14px;
+  border: 1px solid var(--line-2); border-radius: 9px; background: #fff; color: var(--ink);
+}
+.hx-input:focus { outline: 2px solid #dbeafe; border-color: var(--accent); }
+
+.hx-lv { display: flex; border: 1px solid var(--line-2); border-radius: 9px; overflow: hidden; }
+.hx-lv button {
+  border: 0; background: #fff; padding: 10px 15px; font-size: 13px;
+  cursor: pointer; color: var(--ink-2);
+}
+.hx-lv button + button { border-left: 1px solid var(--line-2); }
+.hx-lv button.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+.hx-go {
+  border: 0; background: var(--accent); color: #fff; border-radius: 9px;
+  padding: 10px 22px; font-size: 14px; cursor: pointer; font-weight: 500;
+}
+.hx-go:disabled { opacity: .5; cursor: default; }
+
+.hx-sug { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.hx-sug button {
+  border: 1px solid var(--line-2); background: #fafbfd; border-radius: 999px;
+  padding: 4px 11px; font-size: 12px; cursor: pointer; color: var(--ink-2);
+}
+.hx-sug button:hover { border-color: var(--accent); color: var(--accent); }
+.hx-picked { margin-top: 9px; font-size: 12.5px; color: var(--ink-2); }
+.hx-picked b { color: var(--accent); }
+
+/* ---------- 三年结果卡 ---------- */
+/* 年度卡片数量会变（现在 4 个年度），用 auto-fit 让它自动排一行，
+   写死 3 列的话第 4 个会掉到第二行、左边留一大片空 */
+.hx-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+.hx-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.hx-card .y { font-size: 12px; color: var(--ink-3); }
+.hx-card .n { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
+.hx-card .u { font-size: 12px; color: var(--ink-3); }
+.hx-card .d { font-size: 12.5px; margin-top: 6px; }
+.hx-card .d.up { color: #b91c1c; }
+.hx-card .d.down { color: #047857; }
+.hx-card .d.flat { color: var(--ink-3); }
+
+/* ---------- 通用区块 ---------- */
+.hx-sec { margin-top: 26px; }
+.hx-sec > h2 { font-size: 16px; margin: 0 0 3px; }
+.hx-sec > p.sub { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-3); line-height: 1.75; }
+
+/* ---------- 对比表 ---------- */
+.hx-table {
+  width: 100%; border-collapse: collapse; font-size: 13px; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+.hx-table th, .hx-table td { padding: 9px 13px; border-bottom: 1px solid var(--line); text-align: right; }
+.hx-table th:first-child, .hx-table td:first-child { text-align: left; }
+.hx-table thead th { background: #fafbfd; font-weight: 500; color: var(--ink-2); font-size: 12px; }
+.hx-table tbody tr:last-child td { border-bottom: 0; }
+.hx-table td { font-variant-numeric: tabular-nums; }
+.hx-table .delta.up { color: #b91c1c; font-weight: 600; }
+.hx-table .delta.down { color: #047857; font-weight: 600; }
+.hx-table .delta.flat { color: var(--ink-3); }
+.hx-table .na { color: var(--ink-3); }
+/* 地区细分表与上方结果卡留点间距（原来是内联 style，被 CSP 拦了） */
+.hx-table.hx-region { margin-top: 12px; }
+.hx-table tr.sub td { background: #fafbfd; color: var(--ink-3); font-size: 12px; text-align: left; }
+
+/* ---------- 招录结构（三张对照表） ----------
+   caption 当小标题用：比在表格外再套一层 div 省事，
+   而且它天然跟着表格走，不会被拆开。 */
+.hx-table caption {
+  caption-side: top; text-align: left;
+  padding: 9px 13px; font-size: 12.5px; font-weight: 600;
+  color: var(--ink); background: #fafbfd;
+  border-bottom: 1px solid var(--line);
+}
+.hx-table + .hx-table { margin-top: 16px; }
+.hx-tip {
+  margin: 7px 0 16px; font-size: 12px; line-height: 1.75; color: var(--ink-3);
+}
+.hx-tip b { color: var(--ink-2); }
+.hx-tip:last-child { margin-bottom: 0; }
+/* 门槛表的变化列保持中性灰：门槛收紧用红色会被读成「好消息」 */
+.hx-table .delta:not(.up):not(.down):not(.flat) { color: var(--ink-3); }
+
+/* ---------- 跨年同岗位 ---------- */
+/* 收起状态的两行：第一行「单位名称 + 职位名称」，第二行「地区 · 年份 · 单位代码」。
+   以前这里只有职位名称和单位代码，两条「四级主任科员」在列表里完全一样，
+   考生必须去查代码才知道是哪个单位——所以单位名称必须在收起时就看得见。 */
+.hx-item { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+.hx-item > summary {
+  padding: 10px 15px; cursor: pointer; font-size: 13.5px; list-style: none;
+  display: flex; gap: 9px; align-items: flex-start;
+}
+.hx-item > summary::-webkit-details-marker { display: none; }
+.hx-item > summary::before { content: '▸'; color: var(--ink-3); flex: 0 0 auto; line-height: 1.5; }
+.hx-item[open] > summary::before { content: '▾'; }
+.hx-h { flex: 1 1 auto; min-width: 0; }
+.hx-h1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; line-height: 1.5; }
+.hx-h1 b { font-weight: 600; color: var(--ink); }
+.hx-h1t { color: var(--ink-2); }
+.hx-h2 { margin-top: 1px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+.hx-cross { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.hx-cross th, .hx-cross td { padding: 7px 12px; border-top: 1px solid var(--line); text-align: left; }
+.hx-cross th { background: #fafbfd; font-weight: 500; color: var(--ink-2); width: 116px; }
+.hx-cross td { font-variant-numeric: tabular-nums; }
+.hx-cross .na { color: var(--ink-3); }
+
+/* ---------- 2026 报名情况 ---------- */
+.hx-note {
+  padding: 11px 14px; font-size: 12.5px; color: var(--ink-2); background: #fbfcfe;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0; line-height: 1.8;
+}
+.hx-apply { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.hx-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.hx-box-head { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.hx-row {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 8px 14px; border-bottom: 1px solid #f1f4f8; font-size: 12.5px;
+}
+.hx-row:last-child { border-bottom: 0; }
+.hx-row .m { flex: 1 1 auto; min-width: 0; }
+.hx-row .m b { font-weight: 500; }
+.hx-row .m span { color: var(--ink-3); }
+.hx-row .v { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+.hx-empty { padding: 14px 15px; font-size: 12.5px; color: var(--ink-3); background: #fbfcfe; line-height: 1.8; }
+.hx-loading { padding: 16px; font-size: 13px; color: var(--ink-3); }
+
+@media (max-width: 820px) {
+  .hx-cards, .hx-apply { grid-template-columns: 1fr; }
+  .hx-table { font-size: 12px; }
+  .hx-table th, .hx-table td { padding: 7px 9px; }
+  .hx-bar { padding-left: 16px; padding-right: 16px; }
+}
+
+/* ---------- 历年页的年度小注（整块提醒在首页） ---------- */
+.hx-mini-note {
+  max-width: 1280px; margin: 12px auto 0; padding: 8px 13px;
+  font-size: 12px; line-height: 1.8; color: var(--ink-2);
+  background: #fbfcfe; border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+}
+.hx-mini-note b { color: var(--ink); }
+.hx-mini-note a { color: var(--accent); }
+@media (max-width: 820px) { .hx-mini-note { margin: 10px 14px 0; } }

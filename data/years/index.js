@@ -1,0 +1,1 @@
+window.__YK_YEARS={"years":[2024,2025,2026,2027],"meta":{"2024":{"jobs":12179,"hc":17307,"hasApply":false,"applyAt":""},"2025":{"jobs":12377,"hc":17419,"hasApply":false,"applyAt":""},"2026":{"jobs":9344,"hc":11779,"hasApply":true,"applyAt":"2025-10-22 18:00"},"2027":{"jobs":8211,"hc":10293,"hasApply":true,"applyAt":"2026-11-04 18:00"}}};

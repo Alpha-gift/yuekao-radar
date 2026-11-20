@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 内联 SVG 图标，省掉一个 favicon.ico 请求（线上一开始就报 404）。
+     CSP 的 img-src 已放行 data:，所以能这样嵌。 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E7%B2%A4%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 安全策略：本站是纯静态的——没有内联脚本、没有内联样式、不发任何网络请求
+     （全部数据以 .js 文件同步加载，零 fetch / 零 eval）。所以可以直接锁死到
+     「只允许同源资源」，就算数据里混进恶意字符串也没有落地执行的空间。
+     注意 frame-ancestors 写在 meta 里不生效（规范只认 HTTP 响应头），
+     点击劫持这一项交给托管平台。单文件版由 build_single.py 自动放宽为
+     'unsafe-inline'，否则内联的脚本会被自己拦掉。 -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<!-- 链接带 ?sharecode= 时，点政策区的外链不要把整条 URL 通过 Referer 送出去 -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>粤考雷达 · 广东公务员岗位筛选</title>
+<meta name="description" content="广东省考试录用公务员岗位筛选工具：按专业、岗位条件、地区组合筛选，快速找出你能报的岗位。">
+<link rel="stylesheet" href="assets/style.css?v=20261117a">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">粤</span>
+    <div class="brand-text">
+      <h1>粤考雷达</h1>
+      <!-- 两段各自不断行：窄屏（390px）时整段掉到第二行，
+           而不是把「公务员」拆成「公务」+「员」。 -->
+      <p><span class="seg">广东省 <span id="statYear">2026</span> 年考试录用公务员</span>
+        <span class="seg">· <strong id="statJobs">—</strong> 个岗位 · 招 <strong id="statHc">—</strong> 人</span></p>
+    </div>
+  </div>
+  <p class="head-note">数据来自官方公告附件，仅供参考，以官方发布为准</p>
+  <!-- 换年度需改：国考专题站路径带年份（kl2027），省考公告 URL 也带年份 -->
+  <nav class="head-links" aria-label="相关入口">
+    <button type="button" class="head-link fav-entry" id="favEntry"
+            aria-haspopup="dialog" aria-controls="favDrawer">
+      收藏夹 <span class="fav-count" id="favCount" data-zero="1">0</span>
+    </button>
+    <!-- 新手指南：原来这块内容常驻在本页顶部（占 525px，手机上 780px），
+         2026-11-17 按用户要求搬到独立页面，首页只留这个入口。
+         第一次考公的人才需要看，不该挡着老用户每次进来。 -->
+    <a class="head-link" href="guide.html">第一次考公 <span aria-hidden="true">→</span></a>
+    <a class="head-link" href="#policy">政策文件与官方入口 <span aria-hidden="true">↓</span></a>
+    <!-- 历年岗位：独立页面，看 2024–2027 四年数据（你的条件各年能报多少、地区增减） -->
+    <a class="head-link" href="history.html">历年岗位 <span aria-hidden="true">→</span></a>
+    <a class="head-link gk" id="gkEntry" href="http://bm.scs.gov.cn/kl2027"
+       target="_blank" rel="noopener noreferrer">国考职位 <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="searches" aria-label="三个搜索条件">
+
+    <!-- ============ 01 专业搜索 ============ -->
+    <article class="panel" id="panel-major">
+      <header class="panel-head">
+        <span class="idx">01</span>
+        <h2>专业搜索</h2>
+        <span class="badge" data-badge></span>
+      </header>
+      <p class="hint">填你自己的专业，找出「接受这个专业」的岗位</p>
+
+      <div class="level-tabs" role="tablist" aria-label="学历层次">
+        <button type="button" role="tab" data-level="研究生" class="on">研究生</button>
+        <button type="button" role="tab" data-level="本科">本科</button>
+        <button type="button" role="tab" data-level="大专">大专</button>
+      </div>
+
+      <div class="field">
+        <input id="majorInput" type="text" placeholder="输入专业名称，如：计算机科学与技术"
+               autocomplete="off" aria-label="专业名称">
+        <div id="majorSug" class="suggest" hidden></div>
+      </div>
+      <div id="majorPicked" class="picked"></div>
+
+      <details class="adv" open>
+        <summary>按专业大类筛（不确定具体专业时用）</summary>
+        <div id="catChips" class="chips"></div>
+      </details>
+    </article>
+
+    <!-- ============ 02 岗位搜索 ============ -->
+    <article class="panel" id="panel-job">
+      <header class="panel-head">
+        <span class="idx">02</span>
+        <h2>岗位搜索</h2>
+        <span class="badge" data-badge></span>
+      </header>
+      <p class="hint">按岗位属性筛：单位、系统、学历、门槛</p>
+
+      <div class="field">
+        <input id="kw" type="text" placeholder="搜岗位名称 / 单位 / 简介" autocomplete="off" aria-label="关键词">
+      </div>
+
+      <p class="sub">招录系统</p>
+      <div id="systemChips" class="chips"></div>
+
+      <div class="row2">
+        <label>职位类型
+          <select id="jobType"><option value="">全部</option></select>
+        </label>
+        <label>性别要求
+          <select id="gender">
+            <option value="">不限</option>
+            <option value="male">仅限男性</option>
+            <option value="female">仅限女性</option>
+          </select>
+        </label>
+      </div>
+
+      <p class="sub">学历门槛</p>
+      <div class="row2">
+        <label>我的学历
+          <select id="edu">
+            <option value="">不限</option>
+            <option value="研究生">研究生</option>
+            <option value="本科">本科</option>
+            <option value="大专">大专</option>
+          </select>
+        </label>
+        <label>我的学位
+          <select id="degree">
+            <option value="">不限</option>
+            <option value="博士">博士</option>
+            <option value="硕士">硕士</option>
+            <option value="学士">学士</option>
+            <option value="无">无学位</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- 户籍不参与岗位过滤：省考职位表里根本没有户籍这一列（四年四万多个岗位
+           逐条查过，0 条）。它影响的是「我有没有报考资格」，不是「哪些岗位要我」。
+           所以这里只做校验提示，不给岗位贴户籍标签。 -->
+      <p class="sub">户籍</p>
+      <label class="hukou-label">我的户籍（户口所在地或生源地）
+        <select id="hukou">
+          <option value="gd">广东省内</option>
+          <option value="out">广东省外</option>
+        </select>
+      </label>
+      <p class="hukou-hint">非广东户籍（生源）报考，须本科以上学历并取得学士以上学位。</p>
+
+      <p class="sub">其他门槛（可多选，同时满足）</p>
+      <div id="reqChips" class="chips"></div>
+
+      <!-- 官方最终报考比：报名后段官方只发两端名单（不含人数），
+           这是「这个岗位到最后到底是冷是热」唯一还能查的事实。
+           没有这类数据（比如别的年度）时整块隐藏。 -->
+      <div id="bandBox" hidden>
+        <p class="sub" id="bandLabel">官方最终报考比（单选）</p>
+        <div id="bandChips" class="chips"></div>
+      </div>
+    </article>
+
+    <!-- ============ 03 地区搜索 ============ -->
+    <article class="panel" id="panel-region">
+      <header class="panel-head">
+        <span class="idx">03</span>
+        <h2>地区搜索</h2>
+        <span class="badge" data-badge></span>
+      </header>
+      <p class="hint">先选区域，或直接点想去的城市</p>
+
+      <p class="sub">区域</p>
+      <div id="regionGroupChips" class="chips"></div>
+
+      <p class="sub">城市（可多选）</p>
+      <div id="cityChips" class="chips city-chips"></div>
+    </article>
+
+  </section>
+
+  <section class="result-bar" aria-live="polite">
+    <p class="hit">命中 <strong id="hitJobs">—</strong> 个岗位 · 共招 <strong id="hitHc">—</strong> 人<span id="hitApply" class="hit-apply" hidden></span></p>
+    <div class="controls">
+      <label class="sort-label">排序
+        <select id="sort">
+          <option value="default">默认顺序</option>
+          <option value="hc">招录人数 多→少</option>
+          <option value="ratio-desc">竞争比 高→低</option>
+          <option value="ratio-asc">竞争比 低→高</option>
+          <option value="applied">报名人数 多→少</option>
+          <option value="region">按地区</option>
+          <option value="unit">按单位</option>
+        </select>
+      </label>
+      <button type="button" id="reset" class="btn-ghost">清空条件</button>
+      <a href="#policy" class="btn-ghost">政策文件</a>
+    </div>
+  </section>
+
+  <!-- 户籍校验条：只在「广东省外 + 大专」这一种组合下出现。
+       放在报名说明之前——「你有没有资格报」比「有多少人报名」更要紧。 -->
+  <div class="hukou-warn" id="hukouWarn" hidden></div>
+
+  <div class="apply-note" id="applyNote" hidden></div>
+
+  <section id="list" class="list" aria-label="岗位结果"></section>
+  <div class="more-wrap"><button type="button" id="loadMore" class="btn-more" hidden>显示更多</button></div>
+  <p id="empty" class="empty" hidden></p>
+
+  <!-- ============ 政策文件与官方入口 ============ -->
+  <section class="policy" id="policy">
+    <header class="policy-head">
+      <h2>政策文件与官方入口</h2>
+      <p>以下均为官方发布渠道。本工具只做条件匹配，政策口径以官方原文为准。</p>
+    </header>
+
+    <!-- 覆盖范围说明：国考入口。这里刻意不转载国考内容，只给官方专题站 -->
+    <div class="gk-note">
+      <div class="gk-copy">
+        <p class="gk-t">本站只收录广东省考职位，<strong>国考是另一套体系</strong></p>
+        <p class="gk-s">税务、海关、海事、铁路公安、出入境边检等属中央垂直管理单位，<strong>只在国考招录</strong>，广东省考职位表里没有这些岗位。两套职位表互不重叠，所以查不到不代表数据缺漏。</p>
+        <p class="gk-x">国家公务员局官网（scs.gov.cn）已于 2026 年 8 月底下线，招考公告、职位查询、报名与成绩统一在「中央机关及其直属机构考试录用公务员专题网站」发布。</p>
+      </div>
+      <a class="btn-gk" href="http://bm.scs.gov.cn/kl2027" target="_blank" rel="noopener noreferrer">
+        去国考专题网站 <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <div class="policy-grid">
+
+      <article class="pcard">
+        <h3>官方渠道</h3>
+        <p class="pcard-sub">看公告原文、报名缴费、打印准考证都在这里</p>
+        <ul class="plinks">
+          <li>
+            <a href="https://rsks.gd.gov.cn/wsbs/gwyks/2026/2027gdsk/content/post_4973446.html"
+               target="_blank" rel="noopener noreferrer">
+              <span class="pl-t">广东省2027年考试录用公务员公告</span>
+              <span class="pl-s">广东人事考试网 · 公告原文，含全部附件</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://ggfw.hrss.gd.gov.cn/gwyks/index.do"
+               target="_blank" rel="noopener noreferrer">
+              <span class="pl-t">广东省公务员考试录用管理系统</span>
+              <span class="pl-s">报名 / 缴费 / 打印准考证 / 查询成绩</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://rsks.gd.gov.cn/" target="_blank" rel="noopener noreferrer">
+              <span class="pl-t">广东人事考试网</span>
+              <span class="pl-s">广东省人事考试局官网</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://hrss.gd.gov.cn/" target="_blank" rel="noopener noreferrer">
+              <span class="pl-t">广东省人力资源和社会保障厅</span>
+              <span class="pl-s">公告发布单位之一</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.gdzz.gov.cn/" target="_blank" rel="noopener noreferrer">
+              <span class="pl-t">广东组织工作网</span>
+              <span class="pl-s">省委组织部 · 公告同步发布</span>
+            </a>
+          </li>
+        </ul>
+      </article>
+
+      <article class="pcard">
+        <h3>公告附件原件</h3>
+        <p class="pcard-sub">官方原始文件，内容与公告附件一致</p>
+        <ul class="pdownloads">
+          <li>
+            <a href="docs/att2-guide.doc" download>
+              <span class="pd-t">附件2 报考指南</span>
+              <span class="pd-m">DOC · 98 KB</span>
+            </a>
+          </li>
+          <li>
+            <a href="docs/att4-outline.doc" download>
+              <span class="pd-t">附件4 笔试大纲</span>
+              <span class="pd-m">DOC · 335 KB</span>
+            </a>
+          </li>
+          <li>
+            <a href="docs/att1-positions.xls" download>
+              <span class="pd-t">附件1 职位表</span>
+              <span class="pd-m">XLS · 3.5 MB</span>
+            </a>
+          </li>
+          <li>
+            <a href="docs/att3-majors.xls" download>
+              <span class="pd-t">附件3 专业参考目录</span>
+              <span class="pd-m">XLS · 376 KB</span>
+            </a>
+          </li>
+          <li>
+            <a href="docs/att5-phones.xls" download>
+              <span class="pd-t">附件5 报考咨询电话</span>
+              <span class="pd-m">XLS · 50 KB</span>
+            </a>
+          </li>
+        </ul>
+        <p class="pnote">职位表与专业目录已清洗进本工具，不下载也能筛；需要核对原文时可下载对照。</p>
+      </article>
+
+    </div>
+
+    <article class="pcard wide">
+      <h3>报考咨询电话</h3>
+      <p class="pcard-sub">政策条件问招录单位，缴费技术问题问所在考区</p>
+
+      <div class="ptabs" role="tablist" aria-label="咨询电话分类">
+        <button type="button" class="ptab on" data-ptab="region" role="tab" aria-selected="true">
+          各考区 <span id="pTcount">—</span>
+        </button>
+        <button type="button" class="ptab" data-ptab="unit" role="tab" aria-selected="false">
+          省直单位 <span id="pUcount">—</span>
+        </button>
+      </div>
+
+      <div id="ptab-region" class="ptable-wrap">
+        <table class="ptable">
+          <thead><tr><th>考区</th><th>报考政策咨询</th><th>报名缴费技术咨询</th></tr></thead>
+          <tbody id="phoneRegionBody"></tbody>
+        </table>
+      </div>
+
+      <div id="ptab-unit" class="ptable-wrap" hidden>
+        <div class="phone-search">
+          <input id="phoneSearch" type="text" placeholder="搜单位名称或电话号码" autocomplete="off">
+        </div>
+        <table class="ptable">
+          <thead><tr><th>招考单位</th><th>内设机构</th><th>咨询电话</th></tr></thead>
+          <tbody id="phoneUnitBody"></tbody>
+        </table>
+        <p class="pnote" id="phoneTip" hidden>没有匹配的单位</p>
+      </div>
+    </article>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <p>合计 <strong id="footJobs">—</strong> 个岗位 · 数据年份 <span id="footYear">2026</span> ·
+    来源：广东省 <span data-year>2026</span> 年考试录用公务员公告附件 1（职位表）、附件 3（专业参考目录）</p>
+  <p>本工具仅做条件匹配，不构成报考建议。最终以官方公告与招录单位解释为准。</p>
+  <!-- 防仿冒：这个站最容易被人利用的方式不是被攻破，而是被整站复制后冒充，
+       用来收考生的身份证号/准考证号。写明唯一地址比任何技术手段都管用。 -->
+  <p class="foot-warn">本站唯一地址是 <b>yuekao-radar.app.workbuddy.host</b>，
+    其他域名下的同名页面与本站无关。请勿在非本站页面填写身份证号、准考证号、手机号等个人信息。</p>
+</footer>
+
+<!-- 收藏夹 / 岗位对比：同一个抽屉切换两个视图，避免叠两层弹窗 -->
+<div class="fav-mask" id="favMask" hidden></div>
+<aside class="fav-drawer" id="favDrawer" role="dialog" aria-modal="true"
+       aria-labelledby="favTitle" hidden>
+  <header class="fav-head">
+    <div class="fav-head-text">
+      <h2 id="favTitle">收藏夹</h2>
+      <p id="favSub">在岗位卡片右上角点 ☆ 加入收藏，最多选 4 个横向对比</p>
+    </div>
+    <button type="button" class="fav-x" id="favClose" aria-label="关闭收藏夹">×</button>
+  </header>
+  <div class="fav-note" id="favNotice" hidden></div>
+  <div class="fav-body" id="favBody"></div>
+  <footer class="fav-foot" id="favFoot"></footer>
+</aside>
+
+<script src="data/majors.js"></script>
+<script src="data/jobs.js"></script>
+<script src="data/filters.js"></script>
+<script src="data/policy.js"></script>
+<script src="assets/app.js?v=20261117a"></script>
+</body>
+</html>

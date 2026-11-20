@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>粤考雷达 · 三个核心技巧演示</title>
+<!-- 单文件、零依赖、双击就能开：数据全在 JS 里，不 fetch、不引外部库。
+     为什么这么做：项目本体要支持 file:// 双击打开，fetch 会被 CORS 拦掉，
+     所以数据用「window.XXX = [...]」形式写进 .js，脚本一执行变量就有了。
+     这个演示页沿用同一套取舍。 -->
+<style>
+  :root {
+    --bg: #f5f7fa; --card: #fff; --ink: #1f2937; --ink2: #475569; --ink3: #94a3b8;
+    --line: #e5e9f0; --accent: #2563eb; --ok: #15803d; --okbg: #f0fdf4;
+    --no: #b91c1c; --nobg: #fef2f2; --warn-bg: #fff8f0; --warn-line: #f3ddc0;
+    --code-bg: #0f172a; --code-ink: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px 60px; background: var(--bg); color: var(--ink);
+    font: 15px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { margin: 0 0 26px; color: var(--ink2); font-size: 13.5px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 20px 20px; margin-bottom: 22px;
+  }
+  .card > h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+  .idx {
+    flex: 0 0 auto; font-size: 11px; font-weight: 600; color: #fff; background: var(--accent);
+    padding: 2px 8px; border-radius: 5px;
+  }
+  .sub { margin: 0 0 16px; font-size: 12.5px; color: var(--ink3); }
+
+  /* ---------- A 专业匹配 ---------- */
+  .split { display: grid; grid-template-columns: 260px 1fr; gap: 20px; align-items: start; }
+  .tree { border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; background: #fbfcfe; }
+  .tree h3 { margin: 0 0 8px; font-size: 12px; color: var(--ink3); font-weight: 500; }
+  .node { margin: 0 0 2px; }
+  .node.cat > .nm { font-weight: 600; }
+  .node.dis > .nm { padding-left: 14px; color: var(--ink2); font-size: 13.5px; }
+  .node.maj > .nm { padding-left: 28px; font-size: 13px; }
+  .nm {
+    display: flex; align-items: center; gap: 7px; padding: 4px 8px; border-radius: 7px;
+    cursor: pointer; border: 1px solid transparent;
+  }
+  .nm:hover { background: #eef4ff; }
+  .nm.on { background: #e6efff; border-color: #b9d0f8; }
+  .nm code, .nm-head code { font-size: 11px; color: var(--ink3); font-family: ui-monospace, Consolas, monospace; }
+  /* 门类只是分组，不可选：真实站点里考生选的是具体专业或学科 */
+  .nm-head { display: flex; align-items: center; gap: 7px; padding: 5px 8px 3px; font-weight: 600; }
+  .jobs { display: flex; flex-direction: column; gap: 8px; }
+  .job {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  .job.yes { background: var(--okbg); border-color: #cdebd6; }
+  .job.no { background: var(--nobg); border-color: #f6d4d4; }
+  .job .t { font-size: 13.5px; font-weight: 600; }
+  .job .c { font-size: 12px; color: var(--ink2); font-family: ui-monospace, Consolas, monospace; }
+  .verdict { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .job.yes .verdict { color: var(--ok); }
+  .job.no .verdict { color: var(--no); }
+  /* 真实来源脚注：让读者一眼看到这不是编的示例数据 */
+  .job .src {
+    margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0;
+    font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums;
+  }
+  .job .why { grid-column: 1 / -1; font-size: 12px; color: var(--ink2); }
+  .hint { font-size: 12.5px; color: var(--ink3); margin: 12px 0 0; }
+
+  /* ---------- B 懒加载 ---------- */
+  .years { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ybtn {
+    border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 16px;
+    font: inherit; font-size: 13.5px; cursor: pointer; color: var(--ink);
+  }
+  .ybtn:hover { border-color: #b9d0f8; }
+  .ybtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ybtn:disabled { opacity: .55; cursor: default; }
+  .out {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    font-size: 13px; color: var(--ink2); min-height: 74px; background: #fbfcfe;
+  }
+  .sk { height: 11px; border-radius: 6px; margin: 8px 0;
+        background: linear-gradient(90deg, #eef1f6 25%, #e3e8f0 37%, #eef1f6 63%);
+        background-size: 400% 100%; animation: sh 1.2s ease-in-out infinite; }
+  @keyframes sh { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  .kv { display: flex; gap: 18px; flex-wrap: wrap; }
+  .kv b { color: var(--ink); }
+
+  /* ---------- C 格式化 ---------- */
+  .fmt { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .field label { display: block; font-size: 12px; color: var(--ink3); margin-bottom: 4px; }
+  .field input {
+    width: 120px; padding: 8px 10px; font: inherit; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  .field input:focus { outline: 2px solid #b9d0f8; border-color: var(--accent); }
+  .result {
+    font-size: 24px; font-weight: 700; color: var(--accent);
+    font-variant-numeric: tabular-nums; line-height: 1.2;
+  }
+  .result small { font-size: 12px; font-weight: 400; color: var(--ink3); margin-left: 8px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .chip {
+    font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 20px;
+    border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink2);
+  }
+  .chip:hover { border-color: #b9d0f8; color: var(--accent); }
+
+  /* ---------- 代码折叠 ---------- */
+  details.code { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  details.code > summary {
+    cursor: pointer; font-size: 12.5px; color: var(--accent); list-style: none;
+  }
+  details.code > summary::-webkit-details-marker { display: none; }
+  details.code > summary::before { content: '▸ '; }
+  details.code[open] > summary::before { content: '▾ '; }
+  pre {
+    margin: 10px 0 0; padding: 14px 16px; border-radius: 10px; overflow-x: auto;
+    background: var(--code-bg); color: var(--code-ink);
+    font: 12.5px/1.75 ui-monospace, Consolas, "Courier New", monospace;
+  }
+  pre .cm { color: #7f9db9; }
+  pre .kw { color: #c792ea; }
+  pre .st { color: #a5d6a7; }
+
+  @media (max-width: 760px) {
+    body { padding: 18px 14px 40px; }
+    .split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>粤考雷达 · 三个核心技巧演示</h1>
+    <p>单文件、零依赖、双击可开。三块都能点，每块下面能展开看到项目里真实运行的代码。</p>
+  </header>
+
+  <!-- ============ A ============ -->
+  <section class="card">
+    <h2><span class="idx">01</span>专业代码三段匹配</h2>
+    <p class="sub">
+      同一个字段有三种写法：具体专业码 <code>A081203</code>、学科码 <code>A0812</code>、纯两位大类码 <code>08</code>。
+      在左边选一个学科或专业，看右边每个岗位为什么能报 / 不能报。<br>
+      <b>右边 5 个岗位全部取自 2027 年度官方职位表，不是示例数据</b>，每张卡片底部是它在官方数据里的招录人数与报名人数。
+    </p>
+    <div class="split">
+      <div class="tree" id="tree">
+        <h3>专业目录（选一个）</h3>
+      </div>
+      <div>
+        <div class="jobs" id="jobs"></div>
+        <p class="hint" id="hint"></p>
+      </div>
+    </div>
+    <details class="code">
+      <summary>看实现（assets/app.js 的 majorPass）</summary>
+      <pre data-lang="js">// 岗位的专业要求，是否接受我的专业
+function majorPass(job, major) {
+  var lk = LEVEL_KEY[major.level];
+  if ((job.unlimitedLevels || []).indexOf(lk) &gt;= 0) return true;   // 该层次不限专业
+  var codes = job.majors[lk] || [];
+  if (!codes.length) return false;
+  var u = major.code;
+  for (var i = 0; i &lt; codes.length; i++) {
+    var c = codes[i];
+    if (c === u) return true;                                        // 完全一致
+    if (c.length &lt; u.length &amp;&amp; u.indexOf(c) === 0) return true;       // 岗位写的是上级门类/学科
+    if (/^\d{2}$/.test(c) &amp;&amp; codeToCat[u] === c) return true;         // 岗位写的是专业大类
+  }
+  return false;
+}</pre>
+    </details>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="card">
+    <h2><span class="idx">02</span>按年懒加载</h2>
+    <p class="sub">
+      项目里四个年度共 32MB，点哪个年度才拉哪个。这里用 700ms 延迟模拟一次网络加载，
+      注意「第一次点」和「再点一次」的区别。
+    </p>
+    <div class="years" id="years"></div>
+    <div class="out" id="out">还没选年度。数据一个字节都没下。</div>
+    <details class="code">
+      <summary>看实现（assets/history.js 的 loadScript / loadYear）</summary>
+      <pre data-lang="js">function loadScript(src) {
+  return new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = function () { rej(new Error('加载失败 ' + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+async function loadYear(y) {
+  if (jobs[y]) return;                                   // 已经加载过，直接返回
+  var t = tag(y);
+  if (!window['__JOBS' + t]) await loadScript(dir(y) + 'jobs.js');
+  if (!window['__MAJORS' + t]) await loadScript(dir(y) + 'majors.js');
+  jobs[y] = window['__JOBS' + t] || [];
+  majors[y] = window['__MAJORS' + t] || null;
+  buildCatMap(y);
+}</pre>
+    </details>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="card">
+    <h2><span class="idx">03</span>格式化边界</h2>
+    <p class="sub">
+      竞争比 = 报名人数 ÷ 招录人数。难点不在算，在怎么显示：<code>1:3.0</code> 会让人以为报名人数带小数。
+    </p>
+    <div class="fmt">
+      <div class="field">
+        <label for="ap">报名人数</label>
+        <input id="ap" type="number" min="0" step="1" value="9">
+      </div>
+      <div class="field">
+        <label for="hc">招录人数</label>
+        <input id="hc" type="number" min="1" step="1" value="1">
+      </div>
+      <div>
+        <div class="result" id="res">1:9</div>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <details class="code">
+      <summary>看实现（assets/app.js 的 ratioText）</summary>
+      <pre data-lang="js">function ratioText(job) {
+  var r = ratioOf(job);
+  if (r === null) return '';
+  if (r &gt;= 10) return '1:' + Math.round(r);          // 两位数是估算量级，取整
+  var v = Math.round(r * 10) / 10;
+  return '1:' + (v % 1 === 0 ? v : v.toFixed(1));    // 1:3 / 1:3.3，不是 1:3.0
+}</pre>
+    </details>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= A. 专业代码匹配 ================= */
+
+  // 专业目录：code 首位字母是学历层次（A 研究生 / B 本科 / C 大专），
+  // 后面两位是门类（大类），四位是学科，六位是具体专业。
+  var TREE = [
+    { code: 'A08', name: '工学', kids: [
+      { code: 'A0812', name: '计算机科学与技术', kids: [
+        { code: 'A081201', name: '计算机系统结构' },
+        { code: 'A081203', name: '计算机应用技术' },
+        { code: 'A081204', name: '计算机技术' }
+      ] },
+      { code: 'A0835', name: '软件工程', kids: [
+        { code: 'A083501', name: '软件开发环境' }
+      ] },
+      { code: 'A0809', name: '电子科学与技术', kids: [
+        { code: 'A080901', name: '物理电子学' }
+      ] }
+    ] },
+    { code: 'A02', name: '经济学', kids: [
+      { code: 'A0201', name: '理论经济学', kids: [
+        { code: 'A020101', name: '政治经济学' }
+      ] },
+      { code: 'A0202', name: '应用经济学', kids: [
+        { code: 'A020201', name: '国民经济学' }
+      ] }
+    ] },
+    { code: 'A03', name: '法学', kids: [
+      { code: 'A0301', name: '法学', kids: [
+        { code: 'A030105', name: '民商法学' }
+      ] }
+    ] }
+  ];
+
+  // 专业 -> 大类（两位），等价于项目里的 buildCatMap()。
+  // 为什么必须建表：「A081203」的第 2、3 位才是「08」，
+  // 岗位写「08」时没法用字符串前缀比出来。
+  var CAT_OF = {};
+  TREE.forEach(function (cat) {
+    var two = cat.code.slice(1, 3);            // A08 -> 08
+    (function walk(n) {
+      CAT_OF[n.code] = two;
+      (n.kids || []).forEach(walk);
+    })(cat);
+  });
+
+  // 下面 5 个岗位**全部取自 2027 年度官方职位表**，不是编的。
+  // 挑的是「同一个字段的五种写法」各一例，正好覆盖 majorPass 的四条规则 + 一条不匹配。
+  // src 里的报名人数是 2026-11-04 18:00（官方最后一次全量公布）。
+  var JOBS = [
+    { name: '清远市公安局清城分局 · 基层派出所二级警长以下',
+      codes: ['A081203'], note: '写具体专业码', src: '招 2 人 · 报名 32 人' },
+    { name: '广州市海珠区城市管理和综合执法局 · 四级主办',
+      codes: ['A0812'], note: '只写学科码', src: '招 1 人 · 报名 4 人' },
+    { name: '中共南雄市委宣传部 · 办公室一级科员',
+      codes: ['08'], note: '只写两位大类码', src: '招 1 人 · 报名 1 人' },
+    { name: '广州市海珠区市场监督管理局 · 基层市场监督管理所二级主办以下',
+      codes: [], unlimited: true, note: '研究生层次不限专业', src: '招 1 人 · 报名 47 人' },
+    { name: '广东省审计厅 · 一级主任科员以下',
+      codes: ['A020202', 'A020205'], note: '经济类，计算机报不了', src: '招 1 人 · 报名 17 人' }
+  ];
+
+  // 与项目里的 majorPass 一一对应
+  function match(job, u) {
+    if (job.unlimited) return { ok: true, rule: '该学历层次不限专业' };
+    if (!job.codes.length) return { ok: false, rule: '岗位没写专业要求' };
+    for (var i = 0; i < job.codes.length; i++) {
+      var c = job.codes[i];
+      if (c === u) return { ok: true, rule: '规则①：代码完全一致' };
+      if (c.length < u.length && u.indexOf(c) === 0) {
+        return { ok: true, rule: '规则②：岗位写的是我的上级（前缀匹配）' };
+      }
+      if (/^\d{2}$/.test(c) && CAT_OF[u] === c) {
+        return { ok: true, rule: '规则③：岗位只写两位大类码，查表命中' };
+      }
+    }
+    return { ok: false, rule: '代码对不上，且不构成上级关系' };
+  }
+
+  var picked = 'A081203';   // 默认选「计算机应用技术」
+
+  function renderTree() {
+    var box = document.getElementById('tree');
+    var html = '<h3>专业目录（选一个）</h3>';
+    TREE.forEach(function (cat) {
+      html += '<div class="node cat"><div class="nm-head">'
+            + '<span>' + cat.name + '</span><code>' + cat.code + '</code></div></div>';
+      (cat.kids || []).forEach(function (dis) {
+        html += '<div class="node dis"><div class="nm' + cls(dis.code) + '" data-code="' + dis.code + '">'
+              + '<span>' + dis.name + '</span><code>' + dis.code + '</code></div></div>';
+        (dis.kids || []).forEach(function (maj) {
+          html += '<div class="node maj"><div class="nm' + cls(maj.code) + '" data-code="' + maj.code + '">'
+                + '<span>' + maj.name + '</span><code>' + maj.code + '</code></div></div>';
+        });
+      });
+    });
+    box.innerHTML = html;
+    box.querySelectorAll('.nm').forEach(function (el) {
+      el.addEventListener('click', function () {
+        picked = el.getAttribute('data-code');
+        renderTree();
+        renderJobs();
+      });
+    });
+  }
+  function cls(code) { return code === picked ? ' on' : ''; }
+
+  function renderJobs() {
+    var box = document.getElementById('jobs');
+    var hit = 0;
+    box.innerHTML = JOBS.map(function (job) {
+      var r = match(job, picked);
+      if (r.ok) hit++;
+      var codeTxt = job.codes.length ? job.codes.join(' , ') : '（不限）';
+      return '<div class="job ' + (r.ok ? 'yes' : 'no') + '">'
+           + '<div class="t">' + job.name + '</div>'
+           + '<div class="verdict">' + (r.ok ? '✓ 能报' : '✕ 不能报') + '</div>'
+           + '<div class="c">' + codeTxt + '　<span style="font-family:inherit;color:#94a3b8">'
+           + job.note + '</span></div>'
+           + '<div class="why">' + r.rule + '</div>'
+           + (job.src ? '<div class="src">' + job.src + '</div>' : '')
+           + '</div>';
+    }).join('');
+    document.getElementById('hint').textContent =
+      '当前选的代码：' + picked + '（归属大类 ' + (CAT_OF[picked] || '—') + '）　'
+      + '5 个岗位里能报 ' + hit + ' 个。';
+  }
+
+  /* ================= B. 按年懒加载 ================= */
+
+  // 四个年度的真实规模与文件体积（jobs.js 的实际字节数，不是估的）
+  var YEARS = [
+    { y: 2024, size: 9.2, jobs: 12179, hc: 17307 },
+    { y: 2025, size: 9.4, jobs: 12377, hc: 17419 },
+    { y: 2026, size: 7.1, jobs: 9344, hc: 11779 },
+    { y: 2027, size: 6.5, jobs: 8211, hc: 10293 }
+  ];
+  var loaded = {};      // 已经加载过的年度 -> 数据（对应项目里的 jobs[y]）
+  var loading = {};     // 正在加载，避免连点重复请求
+
+  function renderYears() {
+    var box = document.getElementById('years');
+    box.innerHTML = YEARS.map(function (item) {
+      var tag = loaded[item.y] ? ' · 已加载' : '';
+      return '<button class="ybtn' + (loading[item.y] ? ' on' : '') + '" data-y="' + item.y + '">'
+           + item.y + ' 年度' + tag + '</button>';
+    }).join('');
+    box.querySelectorAll('.ybtn').forEach(function (btn) {
+      btn.addEventListener('click', function () { clickYear(+btn.getAttribute('data-y')); });
+    });
+  }
+
+  // 模拟一次 <script> 注入：700ms 后回调，数据挂到 window 上
+  function fakeLoadScript(y) {
+    return new Promise(function (res) {
+      setTimeout(function () {
+        var item = YEARS.filter(function (x) { return x.y === y; })[0];
+        window['__JOBS_' + y] = { jobs: item.jobs, hc: item.hc };
+        res();
+      }, 700);
+    });
+  }
+
+  async function clickYear(y) {
+    var out = document.getElementById('out');
+    if (loaded[y]) {                                   // 幂等：点第二次不再加载
+      showData(y, '已在内存里，没有再发请求');
+      return;
+    }
+    if (loading[y]) return;
+    loading[y] = true;
+    renderYears();
+    out.innerHTML = '<div class="sk" style="width:60%"></div>'
+                  + '<div class="sk" style="width:80%"></div>'
+                  + '<div class="sk" style="width:45%"></div>'
+                  + '<p style="margin:8px 0 0;font-size:12.5px;color:#94a3b8">正在加载 '
+                  + y + '/jobs.js（约 ' + sizeOf(y) + 'MB）…</p>';
+    await fakeLoadScript(y);
+    loaded[y] = window['__JOBS_' + y];
+    loading[y] = false;
+    renderYears();
+    showData(y, '第一次加载，走了一趟网络');
+  }
+
+  function sizeOf(y) {
+    return (YEARS.filter(function (x) { return x.y === y; })[0] || {}).size || 0;
+  }
+
+  function showData(y, note) {
+    var d = loaded[y];
+    var total = Object.keys(loaded).reduce(function (s, k) { return s + sizeOf(+k); }, 0);
+    document.getElementById('out').innerHTML =
+      '<div class="kv"><span>年度 <b>' + y + '</b></span>'
+      + '<span>岗位 <b>' + d.jobs.toLocaleString() + '</b></span>'
+      + '<span>招录 <b>' + d.hc.toLocaleString() + '</b></span>'
+      + '<span>本次体积 <b>' + sizeOf(y) + ' MB</b></span>'
+      + '<span>已加载 <b>' + total.toFixed(1) + ' MB</b></span></div>'
+      + '<p style="margin:8px 0 0;font-size:12.5px;color:#94a3b8">' + note + '</p>';
+  }
+
+  /* ================= C. 格式化边界 ================= */
+
+  var PRESETS = [
+    [9, 1], [3, 1], [4.5, 1], [0, 2], [1113, 1], [22.94, 1], [7, 2]
+  ];
+
+  function ratioText(ap, hc) {
+    if (!hc || hc <= 0) return { text: '', note: '' };
+    // 0 人报名时算出来是 1:0，很怪，直接说「无人报名」
+    if (ap === 0) return { text: '无人报名', note: '0 人报名，不是 1:0' };
+    var r = ap / hc;
+    if (r >= 10) {
+      return { text: '1:' + Math.round(r),
+               note: '两位数只是量级，取整：' + (Math.round(r * 10) / 10) + ' → ' + Math.round(r) };
+    }
+    var v = Math.round(r * 10) / 10;
+    if (v % 1 === 0) return { text: '1:' + v, note: '比值恰好是整数，不显示多余的 .0' };
+    return { text: '1:' + v.toFixed(1), note: '保留 1 位小数' };
+  }
+
+  function renderFmt() {
+    var ap = parseFloat(document.getElementById('ap').value);
+    var hc = parseFloat(document.getElementById('hc').value);
+    var el = document.getElementById('res');
+    if (isNaN(ap) || isNaN(hc) || hc <= 0) {
+      el.innerHTML = '<span style="color:#b91c1c;font-size:15px">招录人数要大于 0</span>';
+      return;
+    }
+    var r = ratioText(ap, hc);
+    el.innerHTML = r.text + (r.note ? '<small>' + r.note + '</small>' : '');
+  }
+
+  function renderChips() {
+    var box = document.getElementById('chips');
+    box.innerHTML = PRESETS.map(function (p) {
+      return '<button class="chip" data-ap="' + p[0] + '" data-hc="' + p[1] + '">'
+           + '报 ' + p[0] + ' 招 ' + p[1] + '</button>';
+    }).join('');
+    box.querySelectorAll('.chip').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('ap').value = b.getAttribute('data-ap');
+        document.getElementById('hc').value = b.getAttribute('data-hc');
+        renderFmt();
+      });
+    });
+  }
+
+  /* ================= 启动 ================= */
+  renderTree();
+  renderJobs();
+  renderYears();
+  renderChips();
+  renderFmt();
+  ['ap', 'hc'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', renderFmt);
+  });
+})();
+</script>
+</body>
+</html>

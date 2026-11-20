@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E7%B2%A4%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>粤考雷达 · 历年岗位（2024–2027）</title>
+<meta name="description" content="广东省考 2024–2026 三个年度的官方职位表：看你的专业这几年各能报多少岗位、珠三角等地区岗位数怎么变、同一个岗位的招录条件如何变化。">
+<!-- 与首页同一套 CSP：只允许同源资源，不发任何网络请求。
+     样式和脚本都拆成了外部文件（assets/history.css / assets/history.js），
+     所以不需要 'unsafe-inline'。 -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="assets/style.css?v=20261117a">
+<link rel="stylesheet" href="assets/history.css?v=20261117a">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">粤</span>
+    <div class="brand-text">
+      <h1>粤考雷达 · 历年岗位</h1>
+      <p><span class="seg" data-years>2024–2027 四个年度</span>
+        <span class="seg">· 看你的条件这几年能报什么</span></p>
+    </div>
+  </div>
+  <p class="head-note">数据来自官方公告附件</p>
+  <nav class="head-links" aria-label="相关入口">
+    <a class="head-link" href="index.html">← 岗位筛选</a>
+  </nav>
+</header>
+
+<!-- 年度说明只留一行：整块提醒已移到首页（新手第一站是首页），
+     这里只防止看到「2024/2025/2026」时不理解年度含义。 -->
+<p class="hx-mini-note">
+  注：这里的「<b>2027</b> 年度」指<b>录用到岗的年份</b>，它的公告发布于 2026 年 10 月 30 日。
+  <a href="index.html">回首页看完整时间线 →</a>
+</p>
+
+<p class="hx-bar">
+  岗位、招录人数、学历学位、专业要求、地区全部来自广东省人事考试网历年<b>官方公告附件包</b>，逐年校核过：
+  2024 年 12179 岗 / 17307 人、2025 年 12377 岗 / 17419 人、2026 年 9344 岗 / 11779 人，与官方公布数字完全一致。
+  <b>报名人数只有 2026 年度有</b>——官方每年报名期都会公布各职位报名人数，但不作为公告附件存档，报名结束后就查不到了；
+  本项目只在 2026 年度那轮留了一份快照，其余年度一律标「无」，不做任何估算和评分。
+</p>
+
+<main>
+
+  <!-- ============ 一、我的条件能报什么 ============ -->
+  <section class="hx-q" aria-label="按条件查历年岗位">
+    <h2 class="hx-q-title">我的条件，这几年能不能报</h2>
+    <p class="hx-q-hint">填专业 + 选学历，会分别算出每个年度各有多少岗位接受你的专业。判断规则和首页筛选一致：岗位专业代码与你相同、岗位写的是你的上级门类/学科、或岗位只要某个专业大类，都算能报。</p>
+    <div class="hx-q-row">
+      <input id="mIn" class="hx-input" type="text" placeholder="输入专业名称，如：计算机科学与技术" autocomplete="off" aria-label="专业名称">
+      <div class="hx-lv" id="lvTabs" role="tablist" aria-label="学历层次">
+        <button type="button" data-lv="研究生" class="on" role="tab">研究生</button>
+        <button type="button" data-lv="本科" role="tab">本科</button>
+        <button type="button" data-lv="大专" role="tab">大专</button>
+      </div>
+      <button type="button" class="hx-go" id="goBtn" disabled>查询</button>
+    </div>
+    <div class="hx-sug" id="sug"></div>
+    <div class="hx-picked" id="picked"></div>
+    <div class="hx-cards" id="resCards"></div>
+    <div id="regionSub"></div>
+  </section>
+
+  <!-- ============ 二、年度规模变化 ============ -->
+  <section class="hx-sec">
+    <h2>这几年的岗位数量怎么变的</h2>
+    <p class="sub">按地区看最直观。珠三角 = 广州、深圳、珠海、佛山、惠州、东莞、中山、江门、肇庆；其余按粤东、粤西、粤北归并。</p>
+    <div id="scaleTable"><div class="hx-loading">加载中…</div></div>
+  </section>
+
+  <!-- ============ 三、招录结构变化 ============ -->
+  <section class="hx-sec">
+    <h2>这四年，招录结构变了什么</h2>
+    <p class="sub">
+      岗位总数只能说明规模，说明不了「对我这种条件的人是变难了还是变容易了」。
+      这里把同一批岗位按<b>门槛</b>和<b>系统</b>拆开，逐年对比。
+      门槛那几张表用占比而不是绝对数——不同年份总量差了三千多个，绝对数没法比。
+    </p>
+    <div id="structBox"><div class="hx-loading">加载中…</div></div>
+  </section>
+
+  <!-- ============ 四、同一岗位的年度变化 ============ -->
+  <section class="hx-sec">
+    <h2>同一个岗位，这几年怎么变</h2>
+    <p class="sub" id="crossSub">加载中…</p>
+    <div id="crossList"></div>
+  </section>
+
+  <!-- ============ 五、报名数据（只有留存过快照的年度才有） ============ -->
+  <section class="hx-sec" id="applySection">
+    <h2>报名情况</h2>
+    <p class="sub">官方每年报名期都会在各时点公布职位报名人数，但不提供历史查询、也不作为公告附件存档，报名结束系统关闭后就无法追溯。本项目在导入过的年度里有快照（目前 2026、2027），没有快照的年度不做任何推算。</p>
+    <div id="applyBox"><div class="hx-loading">加载中…</div></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <p>数据来源：广东省人事考试网历年公告附件 1（职位表）、附件 3（专业参考目录）</p>
+  <p>本工具仅做条件匹配，不构成报考建议。最终以官方公告与招录单位解释为准。</p>
+  <p class="foot-warn">本站唯一地址是 <b>yuekao-radar.app.workbuddy.host</b>，
+    其他域名下的同名页面与本站无关。请勿在非本站页面填写身份证号、准考证号、手机号等个人信息。</p>
+</footer>
+
+<script src="data/years/index.js"></script>
+<script src="data/years/cross.js"></script>
+<script src="assets/history.js?v=20261117a"></script>
+</body>
+</html>

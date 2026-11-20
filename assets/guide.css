@@ -1,0 +1,38 @@
+/* 新手指南页专用样式。
+ * 正文主体复用 style.css 里的 .yk-alert 那一套（原来写在首页顶部），
+ * 这里只补两处：页面上下留白、底部两个返回入口。
+ */
+
+main {
+  padding-bottom: 44px;
+}
+
+/* .yk-alert 自带 max-width:1280 + margin:16px auto 0，作为页面主卡片正好，
+   但页面底部不需要它那种"贴在顶部"的感觉，补一点下边距 */
+main .yk-alert {
+  margin-bottom: 18px;
+}
+
+.guide-back {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 2px;
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+}
+
+.guide-back a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.guide-back a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 820px) {
+  .guide-back {
+    padding: 0 16px;
+  }
+}
